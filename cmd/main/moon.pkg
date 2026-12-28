@@ -1,0 +1,5 @@
+import {
+  "letianwrites/bjd_size_checker" @lib,
+}
+
+pkgtype(kind: "executable")
