@@ -52,7 +52,11 @@ pub fn parse_kind(text : String) -> SizeKind {
     SmallSpecial6
   } else if text.contains("大特六") ||
     text.contains("30cm") ||
+    text.contains("30CM") ||
     text.contains("30 cm") ||
+    text.contains("30 CM") ||
+    text.contains("30厘米") ||
+    text.contains("大特6") ||
     text.contains("卡俄斯") ||
     text.contains("日月岛") ||
     text.contains("雏菊特六") {
@@ -67,6 +71,26 @@ pub fn parse_kind(text : String) -> SizeKind {
 ///|
 /// 判断娃衣是否适配。fits=false 表示明确不建议买；score 为 0..100 参考分。
 pub fn check(body : Body, garment : Garment) -> Verdict {
+  let values = [
+    body.height_cm,
+    body.chest_cm,
+    body.waist_cm,
+    garment.label_height_cm,
+    garment.chest_cm,
+    garment.waist_cm,
+  ]
+  for value in values {
+    // NaN 与自身不相等；非正数和异常大数值通常是漏填或单位填错。
+    if value != value || value <= 0.0 || value > 100.0 {
+      return {
+        fits: false,
+        score: 0,
+        reasons: [
+          "尺寸必须是0到100cm之间的有效数值，请检查是否漏填或误填毫米",
+        ],
+      }
+    }
+  }
   let reasons : Array[String] = []
   let mut score = 100
   let mut fits = true
