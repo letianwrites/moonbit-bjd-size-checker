@@ -46,6 +46,20 @@ fn abs_double(x : Double) -> Double {
 }
 
 ///|
+/// 连续扣分：把非负 Double 扣分四舍五入为整数，并封顶。
+/// 封顶避免单一维度把总分打穿；四舍五入避免 0.01cm 差异造成跳变。
+fn deduction(points : Double, cap : Int32) -> Int32 {
+  let rounded = (points + 0.5).to_int()
+  if rounded > cap {
+    cap
+  } else if rounded < 0 {
+    0
+  } else {
+    rounded
+  }
+}
+
+///|
 /// 从商品标题/详情文字识别特六类型。大特六关键词优先于泛称“特六”。
 pub fn parse_kind(text : String) -> SizeKind {
   if text.contains("小特六") {
@@ -116,41 +130,57 @@ pub fn check(body : Body, garment : Garment) -> Verdict {
     }
   }
 
+  // 身高：1cm 内视为标注误差不扣分；1-2cm 线性扣 0-12 分；
+  // 超过 2cm 判不适配，之后每多 1cm 再扣 23 分，封顶 35 分。
   let height_diff = abs_double(garment.label_height_cm - body.height_cm)
   if height_diff > 2.0 {
     fits = false
-    score -= 35
+    score -= deduction(12.0 + (height_diff - 2.0) * 23.0, 35)
     reasons.push(
       "标注身高与娃体相差超过2cm，衣长/裤长大概率不合",
     )
   } else if height_diff > 1.0 {
-    score -= 12
+    score -= deduction((height_diff - 1.0) * 12.0, 12)
     reasons.push("标注身高与娃体相差1-2cm，注意衣长")
   } else {
     reasons.push("身高标注接近娃体")
   }
 
+  // 胸围余量 = 成衣内围 - 娃体胸围。0.5cm 是无弹面料扣合的
+  // 最低余量（缝份+扣子受力+呼吸量/造型蓬松）；1.0cm 以上舒适。
+  // 0.5-1.0cm 线性扣 8-0 分；低于 0.5cm 判不适配，
+  // 每少 0.1cm 再扣约 5.4 分，余量为 0 时扣 35 分，封顶 45 分。
   let chest_ease = garment.chest_cm - body.chest_cm
   if chest_ease < 0.5 {
     fits = false
-    score -= 35
+    score -= deduction(8.0 + (0.5 - chest_ease) * 54.0, 45)
     reasons.push(
       "成衣胸围余量不足0.5cm，壮男体容易卡胸/扣不上",
     )
+  } else if chest_ease < 1.0 {
+    score -= deduction((1.0 - chest_ease) * 16.0, 8)
+    reasons.push("胸围余量0.5-1cm，能扣上但偏紧")
   } else if chest_ease > 4.0 {
-    score -= 10
+    score -= deduction((chest_ease - 4.0) * 6.0, 18)
     reasons.push("胸围余量超过4cm，会偏宽松")
   } else {
     reasons.push("胸围余量合适")
   }
 
+  // 腰围余量同理：0.3cm 是裤腰/裙腰扣合最低余量，
+  // 0.8cm 以上舒适。0.3-0.8cm 线性扣 6-0 分；
+  // 低于 0.3cm 判不适配，每少 0.1cm 再扣 8 分，
+  // 余量为 0 时扣 30 分，封顶 40 分。
   let waist_ease = garment.waist_cm - body.waist_cm
   if waist_ease < 0.3 {
     fits = false
-    score -= 30
+    score -= deduction(6.0 + (0.3 - waist_ease) * 80.0, 40)
     reasons.push("成衣腰围余量不足0.3cm，裤腰/裙腰容易扣不上")
+  } else if waist_ease < 0.8 {
+    score -= deduction((0.8 - waist_ease) * 12.0, 6)
+    reasons.push("腰围余量0.3-0.8cm，能扣上但偏紧")
   } else if waist_ease > 3.5 {
-    score -= 8
+    score -= deduction((waist_ease - 3.5) * 6.0, 14)
     reasons.push("腰围余量超过3.5cm，会偏松")
   } else {
     reasons.push("腰围余量合适")
