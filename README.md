@@ -1,6 +1,9 @@
 # BJD 娃衣尺寸适配检查工具（MoonBit）
 
+[![CI](https://github.com/letianwrites/moonbit-bjd-size-checker/actions/workflows/ci.yml/badge.svg)](https://github.com/letianwrites/moonbit-bjd-size-checker/actions/workflows/ci.yml)
+
 为 30cm 左右大特六壮男体（如日月岛 30）检查娃衣是否适配，避免误买小特六。
+项目以 MoonBit 为主要实现语言，核心逻辑、测试与命令行示例均为 MoonBit。
 
 ## 功能
 
@@ -10,6 +13,41 @@
 - 输出是否适配、0–100 参考分和逐条原因（身高差、胸围余量、腰围余量）
 - 拦截漏填、负数、误填毫米等无效尺寸
 
+## 安装
+
+需要 MoonBit 工具链，`moonc` 版本不低于 `1.0.0-rc3`
+（安装见 <https://www.moonbitlang.com/download/>）。验证版本：
+
+```bash
+moon version --all
+```
+
+从源码运行：
+
+```bash
+git clone https://github.com/letianwrites/moonbit-bjd-size-checker.git
+cd moonbit-bjd-size-checker
+moon check --deny-warn
+moon build
+moon test --target all
+moon run cmd/main
+```
+
+作为依赖使用（发布到 mooncakes.io 后）：
+
+```bash
+moon add letianwrites/bjd_size_checker
+```
+
+## 项目结构
+
+```text
+bjd_size_checker.mbt       核心库：parse_kind / check / verdict_text
+bjd_size_checker_test.mbt  黑盒测试（14 个，覆盖核心判定路径）
+cmd/main/main.mbt          可运行示例（适配 / 需确认 / 不适配三案例）
+.github/workflows/ci.yml   CI：check、fmt、build、test、运行示例
+```
+
 ## 快速运行
 
 ```bash
@@ -18,9 +56,10 @@ moon test
 moon run cmd/main
 ```
 
-示例输出：
+示例输出（第一案例）：
 
 ```text
+== 大特六衬衫（适配） ==
 适配（参考分 100）
 - 标注为大特六/30cm类，类型匹配
 - 身高标注接近娃体

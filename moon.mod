@@ -11,15 +11,15 @@
 
 name = "letianwrites/bjd_size_checker"
 
-version = "0.2.0"
+version = "0.3.0"
 
 readme = "README.md"
 
-repository = ""
+repository = "https://github.com/letianwrites/moonbit-bjd-size-checker"
 
 license = "MIT"
 
-keywords = [ ]
+keywords = [ "bjd", "size-checker", "doll-clothes", "special-6" ]
 
 preferred_target = "wasm"
 
