@@ -1,6 +1,6 @@
 ///|
 test "大特六30cm适配" {
-  // 娃体真实数据：日月岛30 身高30.5 胸围16.6 腰围10.5 肩宽8.7cm；娃衣为示例尺寸
+  // 娃体真实数据：日月岛30 身高30.5 胸围16.6 腰围10.5 肩宽8.7cm；娃衣尺寸见真实案例
   let body : @bjd_size_checker.Body = {
     height_cm: 30.5,
     chest_cm: 16.6,
@@ -238,9 +238,156 @@ test "verdict_text 适配与不适配标题" {
     reasons: ["尺寸无效"],
   }
   assert_true(
-    @bjd_size_checker.verdict_text(ok).contains("适配（参考分 100）"),
+    @bjd_size_checker.verdict_text(ok).contains(
+      "适配（尺寸余量指数 100）",
+    ),
   )
   assert_true(
-    @bjd_size_checker.verdict_text(bad).contains("不适配（参考分 0）"),
+    @bjd_size_checker.verdict_text(bad).contains(
+      "不适配（尺寸余量指数 0）",
+    ),
   )
+}
+
+///|
+test "真实案例睡衣大四打版宽松" {
+  // 大四小狼体打版睡衣，平铺胸宽11.2cm换算胸围22.4cm，实际很宽松
+  let body : @bjd_size_checker.Body = {
+    height_cm: 30.5,
+    chest_cm: 16.6,
+    waist_cm: 10.5,
+  }
+  let chest = @bjd_size_checker.circumference_from_flat_width(11.2)
+  assert_true(chest > 22.39 && chest < 22.41)
+  let v = @bjd_size_checker.check_with_fabric(
+    body,
+    {
+      label_height_cm: 42.0,
+      chest_cm: chest,
+      waist_cm: @bjd_size_checker.circumference_from_flat_width(6.0),
+      kind: @bjd_size_checker.Other("大四"),
+    },
+    @bjd_size_checker.SlightStretch,
+  )
+  assert_true(@bjd_size_checker.verdict_text(v).contains("偏宽松"))
+}
+
+///|
+test "真实案例特六裤腰合身" {
+  let body : @bjd_size_checker.Body = {
+    height_cm: 30.5,
+    chest_cm: 16.6,
+    waist_cm: 10.5,
+  }
+  let v = @bjd_size_checker.check(body, {
+    label_height_cm: 30.0,
+    chest_cm: 18.1,
+    waist_cm: 12.5,
+    kind: @bjd_size_checker.LargeSpecial6,
+  })
+  assert_true(v.fits)
+  assert_true(@bjd_size_checker.verdict_text(v).contains("腰围余量合适"))
+}
+
+///|
+test "真实案例针织背心负余量合身" {
+  // 6分针织背心卖家标注胸围16cm，娃体16.6cm，实际合身可内搭衬衫
+  let body : @bjd_size_checker.Body = {
+    height_cm: 30.5,
+    chest_cm: 16.6,
+    waist_cm: 10.5,
+  }
+  let garment : @bjd_size_checker.Garment = {
+    label_height_cm: 30.0,
+    chest_cm: 16.0,
+    waist_cm: 11.5,
+    kind: @bjd_size_checker.Other("6分"),
+  }
+  assert_false(@bjd_size_checker.check(body, garment).fits)
+  assert_true(
+    @bjd_size_checker.check_with_fabric(
+      body,
+      garment,
+      @bjd_size_checker.KnitStretch,
+    ).fits,
+  )
+}
+
+///|
+test "真实案例女仆装普六无法合拢" {
+  // 卖家标注适用普体胸围11cm腰围10cm，实际后背无法拉上
+  let body : @bjd_size_checker.Body = {
+    height_cm: 30.5,
+    chest_cm: 16.6,
+    waist_cm: 10.5,
+  }
+  let v = @bjd_size_checker.check(body, {
+    label_height_cm: 30.0,
+    chest_cm: 11.0,
+    waist_cm: 10.0,
+    kind: @bjd_size_checker.Other("普六"),
+  })
+  assert_false(v.fits)
+  assert_true(@bjd_size_checker.verdict_text(v).contains("胸围余量不足"))
+}
+
+///|
+test "标注口径统一换算" {
+  assert_true(
+    @bjd_size_checker.normalize_circumference(11.2, @bjd_size_checker.FlatWidth) >
+    22.39,
+  )
+  assert_true(
+    @bjd_size_checker.normalize_circumference(
+      16.0,
+      @bjd_size_checker.GarmentCircumference,
+    ) ==
+    16.0,
+  )
+  assert_true(
+    @bjd_size_checker.normalize_circumference(
+      11.0,
+      @bjd_size_checker.ApplicableBody,
+    ) ==
+    11.0,
+  )
+}
+
+///|
+test "真实案例四分毛衣开衫宽松叠穿" {
+  // 平铺胸宽12.2腰宽10.3，扣子全扣仍留空，可内搭毛衣加衬衫，肩塌
+  let body : @bjd_size_checker.Body = {
+    height_cm: 30.5,
+    chest_cm: 16.6,
+    waist_cm: 10.5,
+  }
+  let v = @bjd_size_checker.check_with_fabric(
+    body,
+    {
+      label_height_cm: 40.0,
+      chest_cm: @bjd_size_checker.circumference_from_flat_width(12.2),
+      waist_cm: @bjd_size_checker.circumference_from_flat_width(10.3),
+      kind: @bjd_size_checker.Other("四分"),
+    },
+    @bjd_size_checker.KnitStretch,
+  )
+  assert_false(v.fits)
+  assert_true(@bjd_size_checker.verdict_text(v).contains("偏宽松"))
+}
+
+///|
+test "真实案例SEN衬衫L码无弹合身" {
+  // 平铺胸宽约8.6cm换算胸围17.2cm，余量+0.6cm，扣上不紧肩线正
+  let body : @bjd_size_checker.Body = {
+    height_cm: 30.5,
+    chest_cm: 16.6,
+    waist_cm: 10.5,
+  }
+  let v = @bjd_size_checker.check(body, {
+    label_height_cm: 30.0,
+    chest_cm: @bjd_size_checker.circumference_from_flat_width(8.6),
+    waist_cm: @bjd_size_checker.circumference_from_flat_width(8.0),
+    kind: @bjd_size_checker.LargeSpecial6,
+  })
+  assert_true(v.fits)
 }

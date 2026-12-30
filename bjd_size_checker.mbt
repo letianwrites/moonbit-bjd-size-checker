@@ -29,6 +29,16 @@ pub(all) struct Garment {
 }
 
 ///|
+/// 面料弹性：决定负余量或小余量时是否仍可贴身穿。
+/// Woven 无弹，SlightStretch 微弹/松紧带，KnitStretch 针织高弹。
+#derive(Eq, Debug)
+pub(all) enum Fabric {
+  Woven
+  SlightStretch
+  KnitStretch
+}
+
+///|
 #derive(Eq, Debug)
 pub(all) struct Verdict {
   fits : Bool
@@ -83,8 +93,30 @@ pub fn parse_kind(text : String) -> SizeKind {
 }
 
 ///|
-/// 判断娃衣是否适配。fits=false 表示明确不建议买；score 为 0..100 参考分。
+
+///|
+/// 平铺宽度换算围度：成衣平铺量得的单面宽度乘 2。
+/// 存在缝份与手工测量误差，卖家标注为围度时不要重复乘 2。
+pub fn circumference_from_flat_width(flat_width_cm : Double) -> Double {
+  flat_width_cm * 2.0
+}
+
+///|
+/// 判断娃衣是否适配（默认无弹面料）。fits=false 表示明确不建议买；
+/// score 为 0..100 尺寸余量指数。
 pub fn check(body : Body, garment : Garment) -> Verdict {
+  check_with_fabric(body, garment, Woven)
+}
+
+///|
+/// 带面料弹性的适配判断。真实案例依据见 VALIDATION.md：
+/// 针织背心胸围余量 -0.6cm 仍合身可内搭，说明针织不能套用无弹阈值；
+/// 女仆装普六适用胸围 11cm 对娃体 16.6cm 则任何弹性都无法合拢。
+pub fn check_with_fabric(
+  body : Body,
+  garment : Garment,
+  fabric : Fabric,
+) -> Verdict {
   let values = [
     body.height_cm,
     body.chest_cm,
@@ -151,15 +183,18 @@ pub fn check(body : Body, garment : Garment) -> Verdict {
   // 0.5-1.0cm 线性扣 8-0 分；低于 0.5cm 判不适配，
   // 每少 0.1cm 再扣约 5.4 分，余量为 0 时扣 35 分，封顶 45 分。
   let chest_ease = garment.chest_cm - body.chest_cm
-  if chest_ease < 0.5 {
+  let chest_min_ease = match fabric {
+    Woven => 0.5
+    SlightStretch => 0.0
+    KnitStretch => -1.0
+  }
+  if chest_ease < chest_min_ease {
     fits = false
-    score -= deduction(8.0 + (0.5 - chest_ease) * 54.0, 45)
-    reasons.push(
-      "成衣胸围余量不足0.5cm，壮男体容易卡胸/扣不上",
-    )
+    score -= deduction(8.0 + (chest_min_ease - chest_ease) * 54.0, 45)
+    reasons.push("成衣胸围余量不足，壮男体容易卡胸/扣不上")
   } else if chest_ease < 1.0 {
     score -= deduction((1.0 - chest_ease) * 16.0, 8)
-    reasons.push("胸围余量0.5-1cm，能扣上但偏紧")
+    reasons.push("胸围余量偏小，贴身或偏紧")
   } else if chest_ease > 4.0 {
     score -= deduction((chest_ease - 4.0) * 6.0, 18)
     reasons.push("胸围余量超过4cm，会偏宽松")
@@ -172,13 +207,18 @@ pub fn check(body : Body, garment : Garment) -> Verdict {
   // 低于 0.3cm 判不适配，每少 0.1cm 再扣 8 分，
   // 余量为 0 时扣 30 分，封顶 40 分。
   let waist_ease = garment.waist_cm - body.waist_cm
-  if waist_ease < 0.3 {
+  let waist_min_ease = match fabric {
+    Woven => 0.3
+    SlightStretch => -0.5
+    KnitStretch => -1.0
+  }
+  if waist_ease < waist_min_ease {
     fits = false
-    score -= deduction(6.0 + (0.3 - waist_ease) * 80.0, 40)
-    reasons.push("成衣腰围余量不足0.3cm，裤腰/裙腰容易扣不上")
+    score -= deduction(6.0 + (waist_min_ease - waist_ease) * 80.0, 40)
+    reasons.push("成衣腰围余量不足，裤腰/裙腰容易扣不上")
   } else if waist_ease < 0.8 {
     score -= deduction((0.8 - waist_ease) * 12.0, 6)
-    reasons.push("腰围余量0.3-0.8cm，能扣上但偏紧")
+    reasons.push("腰围余量偏小，贴身或偏紧")
   } else if waist_ease > 3.5 {
     score -= deduction((waist_ease - 3.5) * 6.0, 14)
     reasons.push("腰围余量超过3.5cm，会偏松")
@@ -195,13 +235,36 @@ pub fn check(body : Body, garment : Garment) -> Verdict {
 ///|
 pub fn verdict_text(v : Verdict) -> String {
   let head = if v.fits {
-    "适配（参考分 \{v.score}）"
+    "适配（尺寸余量指数 \{v.score}）"
   } else {
-    "不适配（参考分 \{v.score}）"
+    "不适配（尺寸余量指数 \{v.score}）"
   }
   let mut out = head
   for r in v.reasons {
     out = out + "\n- " + r
   }
   out
+}
+
+///|
+/// 卖家尺寸标注口径：成衣围度、平铺宽度、适用体型围度不可混用。
+#derive(Eq, Debug)
+pub(all) enum MeasurementBasis {
+  GarmentCircumference
+  FlatWidth
+  ApplicableBody
+}
+
+///|
+/// 把卖家标注统一为可比较围度。平铺宽度乘 2；适用体型为打版体型围度，
+/// 与娃体比较时超出即意味着娃体大于打版体型，需结合面料弹性判断。
+pub fn normalize_circumference(
+  value_cm : Double,
+  basis : MeasurementBasis,
+) -> Double {
+  match basis {
+    GarmentCircumference => value_cm
+    FlatWidth => circumference_from_flat_width(value_cm)
+    ApplicableBody => value_cm
+  }
 }

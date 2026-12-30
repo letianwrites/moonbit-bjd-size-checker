@@ -1,0 +1,70 @@
+// Generated file, DON'T EDIT IT
+package "letianwrites/bjd_size_checker"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn check(Body, Garment) -> Verdict
+
+pub fn check_with_fabric(Body, Garment, Fabric) -> Verdict
+
+pub fn circumference_from_flat_width(Double) -> Double
+
+pub fn normalize_circumference(Double, MeasurementBasis) -> Double
+
+pub fn parse_kind(String) -> SizeKind
+
+pub fn verdict_text(Verdict) -> String
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct Body {
+  height_cm : Double
+  chest_cm : Double
+  waist_cm : Double
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Fabric {
+  Woven
+  SlightStretch
+  KnitStretch
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Garment {
+  label_height_cm : Double
+  chest_cm : Double
+  waist_cm : Double
+  kind : SizeKind
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum MeasurementBasis {
+  GarmentCircumference
+  FlatWidth
+  ApplicableBody
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SizeKind {
+  LargeSpecial6
+  SmallSpecial6
+  Special6Unspecified
+  Other(String)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Verdict {
+  fits : Bool
+  score : Int32
+  reasons : Array[String]
+}
+
+// Type aliases
+
+// Traits
