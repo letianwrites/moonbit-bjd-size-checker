@@ -14,6 +14,8 @@
 - 拦截漏填、负数、误填毫米等无效尺寸
 - 区分无弹、微弹/松紧带、针织高弹面料，负余量不一律判死
 - 平铺宽度乘 2 换算围度，避免与卖家围度标注混淆
+- 袖长判断 `check_sleeve_length`（肩线到袖口口径，基准为已知合身袖长）
+- 肩宽判断 `check_shoulder_width`（针织高弹不套无弹阈值）
 
 ## 安装
 
@@ -45,7 +47,7 @@ moon add letianwrites/bjd_size_checker
 
 ```text
 bjd_size_checker.mbt       核心库：parse_kind / check / verdict_text
-bjd_size_checker_test.mbt  黑盒测试（18 个，覆盖核心判定路径）
+bjd_size_checker_test.mbt  黑盒测试（24 个，覆盖核心判定路径）
 cmd/main/main.mbt          可运行示例（适配 / 需确认 / 不适配三案例）
 .github/workflows/ci.yml   CI：check、fmt、build、test、运行示例
 ```
@@ -83,6 +85,37 @@ let garment : Garment = {
 let verdict = check(body, garment)
 println(verdict_text(verdict))
 ```
+
+袖长与肩宽（真实案例校准，初步规则）：
+
+```moonbit
+// SEN 特六衬衫 L 码袖长 11.3cm 袖口刚好到腕，作为合身基准
+check_sleeve_length(11.3, 11.3) // 适配 100
+check_sleeve_length(11.3, 9.5)  // 短超过1.5cm，不适配
+check_sleeve_length(11.3, 12.8) // 偏长可挽起，扣分不判死
+// 娃体肩宽 8.7cm；针织背心卖家肩宽 6.5cm 无袖合身，针织不判死
+check_shoulder_width(8.7, 9.2, Woven)        // 适配 100
+check_shoulder_width(8.7, 7.5, Woven)        // 窄超过0.5cm，不适配
+check_shoulder_width(8.7, 6.5, KnitStretch)  // 针织弹性可弥补，提示确认袖窿
+```
+
+袖长口径为肩线（肩峰）到袖口直线长度，不含挽起部分；
+「袖子到领子」含半肩宽的量法（如四分开衫单边 16cm）不可直接套用。
+
+| 袖长差（娃衣−合身基准） | 结果 |
+| --- | --- |
+| ±0.5cm 内 | 合适，不扣分 |
+| 短 0.5–1.5cm | 偏短，线性扣分 |
+| 短 >1.5cm | 不适配，袖口到不了手腕 |
+| 长 0.5–2cm | 偏长可挽起，扣分 |
+| 长 >2cm | 明显过长，扣分加重 |
+
+| 肩宽差（娃衣−娃体） | 结果 |
+| --- | --- |
+| -0.5–+2cm | 合适或略窄轻扣 |
+| 窄 >0.5cm（无弹/微弹） | 不适配，肩部大概率卡住 |
+| 窄 >0.5cm（针织高弹） | 弹性可弥补，扣分并提示确认袖窿 |
+| 宽 >2cm | 肩线会垮，扣分 |
 
 也可以先只看标题类型：
 
@@ -158,7 +191,7 @@ parse_kind("四分娃衣")   // Other("四分娃衣")
 
 - 所有尺寸单位均为厘米。
 - 娃衣胸围和腰围应填成衣内围，或商品标注的适用围度。
-- 工具是购买前筛查，不替代向卖家确认肩宽、袖长、裤长和面料弹性。
+- 工具是购买前筛查，不替代向卖家确认裤长和面料弹性；袖长/肩宽阈值由单一样本校准，属初步规则。
 
 ## License
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 (2027-01-01, 未发布，等审核)
+- 新增袖长判断 check_sleeve_length（SEN衬衫11.3cm合身基准）
+- 新增肩宽判断 check_shoulder_width（针织例外）
+- 测试增至24个，四目标全过
+
+
 ## 0.3.0 - 2026-12-30
 
 - 新增 GitHub Actions CI：三平台 check、格式检查、build、全目标 test 与示例运行。

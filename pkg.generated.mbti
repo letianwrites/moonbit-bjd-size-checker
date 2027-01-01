@@ -8,6 +8,10 @@ import {
 // Values
 pub fn check(Body, Garment) -> Verdict
 
+pub fn check_shoulder_width(Double, Double, Fabric) -> Verdict
+
+pub fn check_sleeve_length(Double, Double) -> Verdict
+
 pub fn check_with_fabric(Body, Garment, Fabric) -> Verdict
 
 pub fn circumference_from_flat_width(Double) -> Double

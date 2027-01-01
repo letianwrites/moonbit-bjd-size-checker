@@ -268,3 +268,116 @@ pub fn normalize_circumference(
     ApplicableBody => value_cm
   }
 }
+
+///|
+/// 袖长判断。测量口径：肩线（肩峰）到袖口的直线长度，不含挽起部分；
+/// 「袖子到领子」等含半肩宽的量法不可直接套用（四分开衫单边 16cm 即此类）。
+/// 基准为已知合身袖长：SEN 特六衬衫 L 码袖长 11.3cm，袖口刚好到腕。
+/// 阈值为单一样本校准的初步规则：差 ±0.5cm 合适；偏短扣分更重
+/// （短了无法补），偏长可挽起只扣分不判死。
+pub fn check_sleeve_length(
+  reference_cm : Double,
+  garment_cm : Double,
+) -> Verdict {
+  if reference_cm != reference_cm ||
+    garment_cm != garment_cm ||
+    reference_cm <= 0.0 ||
+    garment_cm <= 0.0 ||
+    reference_cm > 100.0 ||
+    garment_cm > 100.0 {
+    return {
+      fits: false,
+      score: 0,
+      reasons: [
+        "袖长必须是0到100cm之间的有效数值，请检查测量口径",
+      ],
+    }
+  }
+  let diff = garment_cm - reference_cm
+  if diff < -1.5 {
+    {
+      fits: false,
+      score: 100 - deduction(20.0 + (-diff - 1.5) * 20.0, 45),
+      reasons: ["袖长比合身基准短超过1.5cm，袖口到不了手腕"],
+    }
+  } else if diff < -0.5 {
+    {
+      fits: true,
+      score: 100 - deduction((-diff - 0.5) * 15.0, 15),
+      reasons: ["袖长偏短，袖口在腕上"],
+    }
+  } else if diff <= 0.5 {
+    {
+      fits: true,
+      score: 100,
+      reasons: ["袖长合适（与合身基准差0.5cm内）"],
+    }
+  } else if diff <= 2.0 {
+    {
+      fits: true,
+      score: 100 - deduction((diff - 0.5) * 8.0, 12),
+      reasons: ["袖长偏长，可挽起"],
+    }
+  } else {
+    {
+      fits: true,
+      score: 100 - deduction(12.0 + (diff - 2.0) * 10.0, 30),
+      reasons: ["袖长明显过长，挽起也易堆积"],
+    }
+  }
+}
+
+///|
+/// 肩宽判断。测量口径：两侧肩线最外缘直线距离。
+/// 娃体肩宽 8.7cm（日月岛30）；SEN 衬衫肩线正为合身参照。
+/// 无袖针织背心卖家肩宽 6.5cm 仍合身，说明针织/无袖不可套无弹阈值，
+/// 故针织高弹只提示不判死。初步规则，样本少需更多校准。
+pub fn check_shoulder_width(
+  body_cm : Double,
+  garment_cm : Double,
+  fabric : Fabric,
+) -> Verdict {
+  if body_cm != body_cm ||
+    garment_cm != garment_cm ||
+    body_cm <= 0.0 ||
+    garment_cm <= 0.0 ||
+    body_cm > 100.0 ||
+    garment_cm > 100.0 {
+    return {
+      fits: false,
+      score: 0,
+      reasons: ["肩宽必须是0到100cm之间的有效数值"],
+    }
+  }
+  let diff = garment_cm - body_cm
+  if diff < -0.5 {
+    match fabric {
+      KnitStretch =>
+        {
+          fits: true,
+          score: 100 - deduction((-diff - 0.5) * 6.0, 12),
+          reasons: ["肩宽偏窄，针织弹性可弥补，需确认袖窿"],
+        }
+      _ =>
+        {
+          fits: false,
+          score: 100 - deduction(15.0 + (-diff - 0.5) * 15.0, 40),
+          reasons: ["肩宽比娃体窄超过0.5cm，肩部大概率卡住"],
+        }
+    }
+  } else if diff < 0.0 {
+    {
+      fits: true,
+      score: 100 - deduction(-diff * 16.0, 8),
+      reasons: ["肩宽略窄，肩部偏紧"],
+    }
+  } else if diff > 2.0 {
+    {
+      fits: true,
+      score: 100 - deduction((diff - 2.0) * 6.0, 12),
+      reasons: ["肩宽余量过大，肩线会垮"],
+    }
+  } else {
+    { fits: true, score: 100, reasons: ["肩宽合适"], }
+  }
+}

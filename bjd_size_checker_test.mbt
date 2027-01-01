@@ -391,3 +391,50 @@ test "真实案例SEN衬衫L码无弹合身" {
   })
   assert_true(v.fits)
 }
+
+///|
+test "袖长SEN基准合身" {
+  // SEN衬衫L袖长11.3cm袖口刚好到腕，为合身基准
+  let v = @bjd_size_checker.check_sleeve_length(11.3, 11.3)
+  assert_true(v.fits)
+  assert_true(v.score == 100)
+  assert_true(@bjd_size_checker.check_sleeve_length(11.3, 11.7).score == 100)
+}
+
+///|
+test "袖长偏短偏长分级" {
+  let short = @bjd_size_checker.check_sleeve_length(11.3, 10.3)
+  assert_true(short.fits)
+  assert_true(short.score < 100)
+  assert_false(@bjd_size_checker.check_sleeve_length(11.3, 9.5).fits)
+  let long = @bjd_size_checker.check_sleeve_length(11.3, 12.8)
+  assert_true(long.fits)
+  assert_true(@bjd_size_checker.verdict_text(long).contains("可挽起"))
+  assert_true(
+    @bjd_size_checker.check_sleeve_length(11.3, 14.5).score < long.score,
+  )
+  assert_false(@bjd_size_checker.check_sleeve_length(11.3, 0.0).fits)
+}
+
+///|
+test "肩宽判断与针织例外" {
+  // 娃体肩宽8.7cm；针织背心卖家肩宽6.5cm无袖合身，不套无弹阈值
+  assert_true(
+    @bjd_size_checker.check_shoulder_width(8.7, 9.2, @bjd_size_checker.Woven).score ==
+    100,
+  )
+  assert_false(
+    @bjd_size_checker.check_shoulder_width(8.7, 7.5, @bjd_size_checker.Woven).fits,
+  )
+  assert_true(
+    @bjd_size_checker.check_shoulder_width(
+      8.7,
+      6.5,
+      @bjd_size_checker.KnitStretch,
+    ).fits,
+  )
+  assert_true(
+    @bjd_size_checker.check_shoulder_width(8.7, 11.5, @bjd_size_checker.Woven).score <
+    100,
+  )
+}
