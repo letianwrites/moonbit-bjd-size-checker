@@ -441,10 +441,16 @@ test "肩宽判断与针织例外" {
 
 ///|
 test "边界胸围余量恰0.5与刚低于" {
-  let body : @bjd_size_checker.Body = { height_cm: 30.0, chest_cm: 15.0, waist_cm: 11.0 }
+  let body : @bjd_size_checker.Body = {
+    height_cm: 30.0,
+    chest_cm: 15.0,
+    waist_cm: 11.0,
+  }
   let mk = fn(chest : Double) {
     @bjd_size_checker.check(body, {
-      label_height_cm: 30.0, chest_cm: chest, waist_cm: 12.0,
+      label_height_cm: 30.0,
+      chest_cm: chest,
+      waist_cm: 12.0,
       kind: @bjd_size_checker.LargeSpecial6,
     })
   }
@@ -454,10 +460,16 @@ test "边界胸围余量恰0.5与刚低于" {
 
 ///|
 test "边界腰围余量恰0.3与刚低于" {
-  let body : @bjd_size_checker.Body = { height_cm: 30.0, chest_cm: 15.0, waist_cm: 11.0 }
+  let body : @bjd_size_checker.Body = {
+    height_cm: 30.0,
+    chest_cm: 15.0,
+    waist_cm: 11.0,
+  }
   let mk = fn(waist : Double) {
     @bjd_size_checker.check(body, {
-      label_height_cm: 30.0, chest_cm: 16.0, waist_cm: waist,
+      label_height_cm: 30.0,
+      chest_cm: 16.0,
+      waist_cm: waist,
       kind: @bjd_size_checker.LargeSpecial6,
     })
   }
@@ -482,18 +494,32 @@ test "边界肩宽窄恰0.5与刚超过" {
     @bjd_size_checker.check_shoulder_width(8.7, 8.19, @bjd_size_checker.Woven).fits,
   )
   assert_true(
-    @bjd_size_checker.check_shoulder_width(8.7, 8.19, @bjd_size_checker.KnitStretch).fits,
+    @bjd_size_checker.check_shoulder_width(
+      8.7,
+      8.19,
+      @bjd_size_checker.KnitStretch,
+    ).fits,
   )
 }
 
 ///|
 test "边界针织胸围余量恰-1.0与刚低于" {
-  let body : @bjd_size_checker.Body = { height_cm: 30.0, chest_cm: 15.0, waist_cm: 11.0 }
+  let body : @bjd_size_checker.Body = {
+    height_cm: 30.0,
+    chest_cm: 15.0,
+    waist_cm: 11.0,
+  }
   let mk = fn(chest : Double) {
-    @bjd_size_checker.check_with_fabric(body, {
-      label_height_cm: 30.0, chest_cm: chest, waist_cm: 12.0,
-      kind: @bjd_size_checker.LargeSpecial6,
-    }, @bjd_size_checker.KnitStretch)
+    @bjd_size_checker.check_with_fabric(
+      body,
+      {
+        label_height_cm: 30.0,
+        chest_cm: chest,
+        waist_cm: 12.0,
+        kind: @bjd_size_checker.LargeSpecial6,
+      },
+      @bjd_size_checker.KnitStretch,
+    )
   }
   assert_true(mk(14.0).fits)
   assert_false(mk(13.99).fits)
