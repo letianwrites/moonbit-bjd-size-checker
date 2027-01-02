@@ -221,3 +221,8 @@ parse_kind("四分娃衣")   // Other("四分娃衣")
 ## License
 
 MIT
+## 运行截图
+
+下图为 `moon run cmd/main` 的实际运行输出，展示了不同娃衣案例的适配判定、尺寸余量指数与逐条原因：
+
+![运行截图](docs/run-output.png)
